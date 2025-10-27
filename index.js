@@ -20,11 +20,12 @@ app.get('/', (req, res) => res.send('holo heroku SpaceHouse'));
 
 this.users = [];
 io.on("connection", socket => {
+    console.log('SOCKET CONNECTED', socket.id);
 
     //RECIBE INFORMACION DEL USUARIO
     socket.on("usuario", usr => {
         //delete this.users[usr];
-        console.log('2')
+        console.log('EVENT usuario', usr, 'socketId', socket.id);
         //console.log(usr, socket.id);
         this.users[usr] = socket.id;
         var conteo = this.users.length;
@@ -116,12 +117,15 @@ io.on("connection", socket => {
     // UBICACION PARTNER → BROADCAST GLOBAL
     socket.on('PartnerLocationSend', (data, ack) => {
         try {
-            console.log('PartnerLocationSend', data && data.partnerId, data && data.lat, data && data.lng);
+            console.log('EVENT PartnerLocationSend from', socket.id, 'payload:', JSON.stringify(data));
+            const clients = io.of('/').sockets.size;
             io.emit('PartnerLocationUpdate', data);
+            console.log('Broadcast PartnerLocationUpdate to', clients, 'clients');
             if (typeof ack === 'function') {
                 ack({ ok: true, t: Date.now() });
             }
         } catch (e) {
+            console.error('ERROR PartnerLocationSend handler', e);
             if (typeof ack === 'function') {
                 ack({ ok: false });
             }
@@ -146,7 +150,7 @@ io.on("connection", socket => {
 
     // PARA LA DESCONEXION DE USUARIOS
     socket.on('disconnect', disco => {
-        //console.log('se desconecto ' + socket.id);
+        console.log('SOCKET DISCONNECT', socket.id, disco);
         function getKeyByValue(object, value) {
             return Object.keys(object).find(key => object[key] === value);
         }
