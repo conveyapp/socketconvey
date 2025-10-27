@@ -2,10 +2,10 @@ const express = require("express");
 const app = express();
 const fetch = require('node-fetch');
 const server = require("http").createServer(app);
-const io = require('socket.io')(server,{
-    cors:{
-        origin:"*",
-        methods:["GET","POST"]
+const io = require('socket.io')(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"]
     }
 });
 
@@ -14,15 +14,15 @@ const io = require('socket.io')(server,{
 //git push heroku master
 
 //https://socketconvey-b6f8fc94e39d.herokuapp.com/
-const port  = process.env.PORT || 3000;
+const port = process.env.PORT || 3000;
 //const port  =  3000;
 app.get('/', (req, res) => res.send('holo heroku SpaceHouse'));
 
 this.users = [];
-io.on("connection", socket =>{
+io.on("connection", socket => {
 
     //RECIBE INFORMACION DEL USUARIO
-    socket.on("usuario", usr =>{
+    socket.on("usuario", usr => {
         //delete this.users[usr];
         console.log('2')
         //console.log(usr, socket.id);
@@ -43,12 +43,12 @@ io.on("connection", socket =>{
 
 
     //ENVIA COTIZACION
-    socket.on("CotSend", inf =>{
+    socket.on("CotSend", inf => {
         let idCliente = this.users[inf.cliente];
         io.to(idCliente).emit('CotRecibe');
     });
     //ENVIA PAGO
-    socket.on("PaySend", inf =>{
+    socket.on("PaySend", inf => {
         console.log('se esta enviando un pago')
         console.log(inf.partner)
         let idCliente = this.users[inf.partner];
@@ -56,49 +56,49 @@ io.on("connection", socket =>{
         io.to(idCliente).emit('PayRecibe');
     });
     //CARGAR CARGA
-    socket.on("CargarSend", inf =>{
+    socket.on("CargarSend", inf => {
         console.log('Carga Cargada')
         console.log(inf.cliente)
         console.log(inf.idcarga)
 
         let idCliente = this.users[inf.cliente];
-        io.to(idCliente).emit('CargarRecibe',{
+        io.to(idCliente).emit('CargarRecibe', {
             idcarga: inf.idcarga,
             estado: 'Cargada'
         });
     });
     //ESTADO CHANGE
-    socket.on("EstadoChangeSend", inf =>{
+    socket.on("EstadoChangeSend", inf => {
         console.log('Estado carga cambiado')
         let idCliente = this.users[inf.cliente];
-        io.to(idCliente).emit('EstadoChangeRecibe',{
+        io.to(idCliente).emit('EstadoChangeRecibe', {
             idcarga: inf.idcarga,
             estado: inf.estado,
         });
     });
     //ENTREGAR CARGA
-    socket.on("EntregarSend", inf =>{
+    socket.on("EntregarSend", inf => {
         let idCliente = this.users[inf.cliente];
-        io.to(idCliente).emit('EntregarRecibe',{
+        io.to(idCliente).emit('EntregarRecibe', {
             idcarga: inf.idcarga,
             estado: 'Cargada'
         });
     });
     //ENVIO DE MENSAJE
-    socket.on("SendMensaje", inf =>{
+    socket.on("SendMensaje", inf => {
         console.log('SendMensaje')
         console.log(inf)
         let idCliente = this.users[inf.para];
         io.to(idCliente).emit('RecibeMensaje', {
-            idmensaje:inf.idmensaje,
+            idmensaje: inf.idmensaje,
             idcarga: inf.idcarga,
-            
+
             sender: inf.sender,
             sendern: inf.sendern,
-  
+
             reciber: inf.reciber,
             recibern: inf.recibern,
-            
+
             mensaje: inf.mensaje,
             fecha: inf.fecha,
             hora: inf.hora,
@@ -113,6 +113,15 @@ io.on("connection", socket =>{
         });
     });
 
+    // UBICACION PARTNER → BROADCAST GLOBAL
+    socket.on('PartnerLocationSend', data => {
+        try {
+            console.log('PartnerLocationSend', data && data.partnerId);
+            io.emit('PartnerLocationUpdate', data);
+        } catch (e) {
+            // no-op
+        }
+    });
 
 
 
@@ -120,7 +129,8 @@ io.on("connection", socket =>{
 
 
 
-    
+
+
 
 
 
@@ -130,7 +140,7 @@ io.on("connection", socket =>{
 
 
     // PARA LA DESCONEXION DE USUARIOS
-    socket.on('disconnect', disco =>{
+    socket.on('disconnect', disco => {
         //console.log('se desconecto ' + socket.id);
         function getKeyByValue(object, value) {
             return Object.keys(object).find(key => object[key] === value);
@@ -156,7 +166,7 @@ io.on("connection", socket =>{
 
 //VIAJE LARGO AVISO CRON
 // AvisarViajeLargo = (idcamionero, correocamionero, tokenpartner ) =>{
-    
+
 //     fetch('https://www.convey.cl/partner/viajelargo/AvisoMatchCron.php', {
 //       method: 'POST',
 //       headers: {
@@ -181,7 +191,7 @@ io.on("connection", socket =>{
 //     });
 // }
 // Hacer la solicitud POST
-buscarMatchesViajeLArgo = () =>{
+buscarMatchesViajeLArgo = () => {
     fetch('http://convey.cl/partner/viajelargo/SearchMatchesCron.php', {
         method: 'POST',
         headers: {
@@ -189,30 +199,30 @@ buscarMatchesViajeLArgo = () =>{
         },
         body: JSON.stringify({})
     })
-    .then(response => response.json())
-    .then(viajesArray => {
-        // Verificar si la respuesta es un array
-        if (Array.isArray(viajesArray)) {
-            // Recorrer el array y hacer console.log del valor correocliente
-            viajesArray.forEach(viaje => {
-                console.log(viaje.correocamionero);
-                // avisar por el socket
-                let camioneroSocketId = this.users[viaje.correocamionero];
-                console.log(this.users)
-                if (camioneroSocketId) {
-                    console.log('send')
-                    io.to(camioneroSocketId).emit('nuevoViaje');
-                }
-                //Avisar por mail y notificacion
-                //AvisarViajeLargo(viaje.idcamionero, viaje.correocamionero, viaje.tokenpartner)
-            });
-        } else {
-            console.log('No se encontraron viajes disponibles.');
-        }
-    })
-    .catch(error => {
-        console.error('Error al hacer la solicitud:', error);
-    });
+        .then(response => response.json())
+        .then(viajesArray => {
+            // Verificar si la respuesta es un array
+            if (Array.isArray(viajesArray)) {
+                // Recorrer el array y hacer console.log del valor correocliente
+                viajesArray.forEach(viaje => {
+                    console.log(viaje.correocamionero);
+                    // avisar por el socket
+                    let camioneroSocketId = this.users[viaje.correocamionero];
+                    console.log(this.users)
+                    if (camioneroSocketId) {
+                        console.log('send')
+                        io.to(camioneroSocketId).emit('nuevoViaje');
+                    }
+                    //Avisar por mail y notificacion
+                    //AvisarViajeLargo(viaje.idcamionero, viaje.correocamionero, viaje.tokenpartner)
+                });
+            } else {
+                console.log('No se encontraron viajes disponibles.');
+            }
+        })
+        .catch(error => {
+            console.error('Error al hacer la solicitud:', error);
+        });
 }
 //setInterval(buscarMatchesViajeLArgo, 60000);
 
