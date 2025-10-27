@@ -114,12 +114,17 @@ io.on("connection", socket => {
     });
 
     // UBICACION PARTNER → BROADCAST GLOBAL
-    socket.on('PartnerLocationSend', data => {
+    socket.on('PartnerLocationSend', (data, ack) => {
         try {
-            console.log('PartnerLocationSend', data && data.partnerId);
+            console.log('PartnerLocationSend', data && data.partnerId, data && data.lat, data && data.lng);
             io.emit('PartnerLocationUpdate', data);
+            if (typeof ack === 'function') {
+                ack({ ok: true, t: Date.now() });
+            }
         } catch (e) {
-            // no-op
+            if (typeof ack === 'function') {
+                ack({ ok: false });
+            }
         }
     });
 
